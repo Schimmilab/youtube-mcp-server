@@ -5,12 +5,15 @@ Workflow: list report types -> create a job -> wait for reports to generate -> d
 Reports are generated daily and available for 60 days.
 """
 
+import urllib.error
+import urllib.parse
 import urllib.request
 
 from youtube_mcp.server import auth, mcp
+from youtube_mcp.utils.annotations import ADDITIVE, READ_ONLY
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_types() -> dict:
     """List available report types that can be scheduled.
 
@@ -34,7 +37,7 @@ def youtube_reporting_list_types() -> dict:
     return {"report_types": report_types, "total": len(report_types)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=ADDITIVE)
 def youtube_reporting_create_job(report_type_id: str, name: str | None = None) -> dict:
     """Schedule a reporting job. Reports will be generated daily.
 
@@ -61,7 +64,7 @@ def youtube_reporting_create_job(report_type_id: str, name: str | None = None) -
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_jobs() -> dict:
     """List all active reporting jobs."""
     reporting = auth.build_youtube_reporting_service()
@@ -79,7 +82,7 @@ def youtube_reporting_list_jobs() -> dict:
     return {"jobs": jobs, "total": len(jobs)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_list_reports(job_id: str) -> dict:
     """List available reports for a job.
 
@@ -104,7 +107,51 @@ def youtube_reporting_list_reports(job_id: str) -> dict:
     return {"job_id": job_id, "reports": reports, "total": len(reports)}
 
 
-@mcp.tool()
+REPORTING_DOWNLOAD_HOST = "youtubereporting.googleapis.com"
+
+
+class _RefuseRedirects(urllib.request.HTTPRedirectHandler):
+    """Never follow a redirect: the request carries the OAuth bearer token."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(
+            req.full_url, code, f"redirect to {newurl!r} refused", headers, fp
+        )
+
+
+def _build_download_opener() -> urllib.request.OpenerDirector:
+    """HTTPS only, no redirects, no file:// or ftp:// handlers."""
+    opener = urllib.request.OpenerDirector()
+    for handler in (
+        urllib.request.HTTPSHandler(),
+        urllib.request.UnknownHandler(),  # any other scheme raises URLError
+        _RefuseRedirects(),
+        urllib.request.HTTPDefaultErrorHandler(),
+        urllib.request.HTTPErrorProcessor(),
+    ):
+        opener.add_handler(handler)
+    return opener
+
+
+def _validate_download_url(download_url: str) -> str | None:
+    """Return an error message if the URL is not a YouTube Reporting download URL."""
+    try:
+        parts = urllib.parse.urlsplit(download_url)
+        port = parts.port
+    except ValueError as e:
+        return f"invalid download_url: {e}"
+    if parts.scheme != "https":
+        return "download_url must use https"
+    if parts.username is not None or parts.password is not None or "@" in parts.netloc:
+        return "download_url must not contain user info"
+    if parts.hostname != REPORTING_DOWNLOAD_HOST:
+        return f"download_url host must be {REPORTING_DOWNLOAD_HOST}"
+    if port not in (None, 443):
+        return "download_url must use the default https port"
+    return None
+
+
+@mcp.tool(annotations=READ_ONLY)
 def youtube_reporting_download(download_url: str) -> dict:
     """Download a report CSV.
 
@@ -114,12 +161,16 @@ def youtube_reporting_download(download_url: str) -> dict:
     Args:
         download_url: Download URL from youtube_reporting_list_reports
     """
-    credentials = auth.credentials
-    headers = {"Authorization": f"Bearer {credentials.token}"}
+    url_error = _validate_download_url(download_url)
+    if url_error:
+        return {"error": f"Refused to download report: {url_error}"}
 
-    req = urllib.request.Request(download_url, headers=headers)
+    credentials = auth.credentials
+    req = urllib.request.Request(download_url)
+    # Unredirected: even if a redirect slipped through, the token would not follow it.
+    req.add_unredirected_header("Authorization", f"Bearer {credentials.token}")
     try:
-        resp = urllib.request.urlopen(req, timeout=60)
+        resp = _build_download_opener().open(req, timeout=60)
         content = resp.read().decode("utf-8")
 
         # Parse basic info

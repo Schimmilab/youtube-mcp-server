@@ -5,6 +5,7 @@ import os
 from googleapiclient.http import MediaFileUpload
 
 from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.utils.annotations import DESTRUCTIVE
 
 # Schreibbare Felder des status-Parts. videos.update ersetzt den KOMPLETTEN
 # status-Block: was hier nicht mitgeschickt wird, setzt YouTube auf den Default
@@ -37,7 +38,7 @@ def _merge_status(current: dict, overrides: dict) -> dict | str:
     return merged
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_upload_video(
     file_path: str,
     title: str,
@@ -125,7 +126,7 @@ def youtube_upload_video(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_update_video(
     video_id: str,
     title: str | None = None,
@@ -226,7 +227,7 @@ def youtube_update_video(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_set_thumbnail(video_id: str, file_path: str) -> dict:
     """Upload a custom thumbnail for a video.
 
@@ -254,7 +255,7 @@ def youtube_set_thumbnail(video_id: str, file_path: str) -> dict:
     return {"video_id": video_id, "updated": True}
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_delete_video(video_id: str) -> dict:
     """Delete a video. This action is irreversible.
 

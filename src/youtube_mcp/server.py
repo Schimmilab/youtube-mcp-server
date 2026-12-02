@@ -5,6 +5,7 @@ import os
 from mcp.server.fastmcp import FastMCP
 
 from youtube_mcp.auth import YouTubeAuth
+from youtube_mcp.utils.annotations import ADDITIVE, READ_ONLY
 from youtube_mcp.utils.quota import QuotaTracker
 
 mcp = FastMCP(
@@ -24,7 +25,7 @@ quota = QuotaTracker()
 # --- Auth tools ---
 
 
-@mcp.tool()
+@mcp.tool(annotations=ADDITIVE)
 def youtube_auth() -> dict:
     """Initiate OAuth 2.0 authentication flow.
 
@@ -38,7 +39,7 @@ def youtube_auth() -> dict:
         return {"status": "error", "detail": str(e)}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_auth_status() -> dict:
     """Check current authentication status and quota usage."""
     return {
