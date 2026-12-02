@@ -79,9 +79,24 @@ class YouTubeAuth:
             return None
 
     def _save_token(self, creds: Credentials):
-        """Save credentials to token file."""
-        self.config_dir.mkdir(parents=True, exist_ok=True)
-        self.token_path.write_text(creds.to_json())
+        """Save credentials to token file, readable only by the owner.
+
+        The directory is 0700, the token 0600. Written to a temp file created
+        with O_EXCL and mode 0600, then moved into place, so the refresh token
+        is never readable by others, not even for a moment, and an existing
+        token with looser permissions ends up 0600 as well.
+        """
+        self.config_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
+        os.chmod(self.config_dir, 0o700)
+        tmp_path = self.token_path.with_name(f".{self.token_path.name}.{os.getpid()}.tmp")
+        fd = os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "w") as fh:
+                fh.write(creds.to_json())
+            os.replace(tmp_path, self.token_path)
+        except BaseException:
+            tmp_path.unlink(missing_ok=True)
+            raise
 
     @staticmethod
     def _has_required_scopes(creds: Credentials | None) -> bool:

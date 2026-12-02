@@ -7,6 +7,7 @@ traffic sources, and more via the YouTube Analytics API.
 from datetime import date, timedelta
 
 from youtube_mcp.server import auth, mcp
+from youtube_mcp.utils.annotations import READ_ONLY
 
 
 def _default_date_range(days: int = 28) -> tuple[str, str]:
@@ -65,7 +66,7 @@ def _run_analytics_query(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_overview(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -94,7 +95,7 @@ def youtube_analytics_overview(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_top_videos(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -123,7 +124,7 @@ def youtube_analytics_top_videos(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_top_shorts(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -152,7 +153,7 @@ def youtube_analytics_top_shorts(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_video_detail(
     video_id: str,
     start_date: str | None = None,
@@ -181,7 +182,7 @@ def youtube_analytics_video_detail(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_traffic_sources(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -207,7 +208,7 @@ def youtube_analytics_traffic_sources(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_traffic_source_detail(
     source_type: str = "RELATED_VIDEO",
     video_id: str | None = None,
@@ -244,7 +245,7 @@ def youtube_analytics_traffic_source_detail(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_demographics(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -264,7 +265,7 @@ def youtube_analytics_demographics(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_geography(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -287,7 +288,7 @@ def youtube_analytics_geography(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_daily(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -313,7 +314,7 @@ def youtube_analytics_daily(
     )
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_day_of_week(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -378,7 +379,7 @@ def youtube_analytics_day_of_week(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_content_type_breakdown(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -421,7 +422,7 @@ def youtube_analytics_content_type_breakdown(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_revenue(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -450,7 +451,7 @@ def youtube_analytics_revenue(
         raise
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_revenue_by_video(
     start_date: str | None = None,
     end_date: str | None = None,
@@ -483,7 +484,7 @@ def youtube_analytics_revenue_by_video(
         raise
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_analytics_retention(
     video_id: str,
     start_date: str | None = None,

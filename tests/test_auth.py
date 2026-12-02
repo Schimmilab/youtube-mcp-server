@@ -172,3 +172,32 @@ class TestCachedTokenScopeValidation:
 
         assert result.valid
         assert yt_auth._has_required_scopes(result)
+
+
+def test_save_token_permissions(tmp_path):
+    import os
+    import stat
+
+    config_dir = tmp_path / "cfg"
+    yt_auth = YouTubeAuth(config_dir=config_dir)
+    creds = MagicMock()
+    creds.to_json.return_value = '{"token": "t", "refresh_token": "r"}'
+
+    old_umask = os.umask(0o022)
+    try:
+        yt_auth._save_token(creds)
+        assert stat.S_IMODE(config_dir.stat().st_mode) == 0o700
+        assert stat.S_IMODE(yt_auth.token_path.stat().st_mode) == 0o600
+        assert yt_auth.token_path.read_text() == creds.to_json.return_value
+
+        # An existing token with loose permissions is replaced by a 0600 one,
+        # and a pre-existing loose directory is tightened.
+        os.chmod(yt_auth.token_path, 0o644)
+        os.chmod(config_dir, 0o755)
+        yt_auth._save_token(creds)
+        assert stat.S_IMODE(config_dir.stat().st_mode) == 0o700
+        assert stat.S_IMODE(yt_auth.token_path.stat().st_mode) == 0o600
+    finally:
+        os.umask(old_umask)
+
+    assert [p.name for p in config_dir.iterdir()] == ["token.json"]

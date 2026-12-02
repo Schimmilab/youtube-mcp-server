@@ -5,10 +5,11 @@ import os
 from googleapiclient.http import MediaFileUpload
 
 from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.utils.annotations import DESTRUCTIVE, READ_ONLY
 from youtube_mcp.utils.formatting import format_video_summary
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_channel(
     channel_id: str | None = None,
     handle: str | None = None,
@@ -59,7 +60,7 @@ def youtube_get_channel(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_list_videos(
     channel_id: str | None = None,
     playlist_id: str | None = None,
@@ -156,7 +157,7 @@ def youtube_list_videos(
     return {"videos": videos, "total": total}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_video(video_id: str) -> dict:
     """Get detailed metadata and statistics for a specific video.
 
@@ -212,7 +213,7 @@ def _own_channel_branding(youtube) -> tuple[str, dict] | dict:
     return items[0]["id"], items[0].get("brandingSettings", {})
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_update_channel(
     description: str | None = None,
     keywords: list[str] | None = None,
@@ -275,7 +276,7 @@ def youtube_update_channel(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_set_channel_banner(file_path: str) -> dict:
     """Upload a new channel banner (recommended 2560x1440 px, max 6 MB, JPEG/PNG).
 

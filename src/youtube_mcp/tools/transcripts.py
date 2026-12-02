@@ -10,9 +10,10 @@ import os
 from googleapiclient.http import MediaFileUpload
 
 from youtube_mcp.server import auth, mcp, quota
+from youtube_mcp.utils.annotations import DESTRUCTIVE, READ_ONLY
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_list_captions(video_id: str) -> dict:
     """List available caption tracks for a video you own.
 
@@ -45,7 +46,7 @@ def youtube_list_captions(video_id: str) -> dict:
 CAPTION_EXTENSIONS = {".srt", ".vtt", ".sbv", ".scc", ".ttml"}
 
 
-@mcp.tool()
+@mcp.tool(annotations=DESTRUCTIVE)
 def youtube_upload_caption(
     video_id: str,
     file_path: str,
@@ -114,7 +115,7 @@ def youtube_upload_caption(
     }
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def youtube_get_transcript(
     video_id: str,
     language: str = "en",
